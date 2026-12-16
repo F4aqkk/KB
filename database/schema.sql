@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL CHECK (length(name) BETWEEN 2 AND 80),
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    bio TEXT NOT NULL DEFAULT '' CHECK (length(bio) <= 1000),
+    skills TEXT NOT NULL DEFAULT '' CHECK (length(skills) <= 300),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
