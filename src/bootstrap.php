@@ -59,3 +59,23 @@ function csrfInput(): string
 {
     return '<input type="hidden" name="csrf" value="' . e($_SESSION['csrf']) . '">';
 }
+
+function url(string $page, array $parameters = []): string
+{
+    return '/?' . http_build_query(['page' => $page] + $parameters);
+}
+
+function fail(int $status, string $message): never
+{
+    http_response_code($status);
+    exit($message);
+}
+
+function inputId(mixed $value): int
+{
+    $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false) {
+        fail(404, 'Запись не найдена.');
+    }
+    return $id;
+}

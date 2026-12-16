@@ -10,6 +10,15 @@ $pages = [
     'login' => 'Вход',
     'profile' => 'Личный кабинет',
     'logout' => 'Выход',
+    'catalog' => 'Каталог',
+    'offer' => 'Публикация',
+    'mine' => 'Мои публикации',
+    'new-offer' => 'Новая публикация',
+    'edit-offer' => 'Редактирование публикации',
+    'delete-offer' => 'Удаление публикации',
+    'requests' => 'Заявки',
+    'send-request' => 'Отправка заявки',
+    'request-status' => 'Изменение статуса',
 ];
 if (!is_string($page) || !isset($pages[$page])) {
     http_response_code(404);
@@ -26,7 +35,7 @@ if (isset($_SESSION['user_id'])) {
     }
 }
 
-if (in_array($page, ['profile', 'logout'], true) && $user === null) {
+if (in_array($page, ['profile', 'logout', 'mine', 'new-offer', 'edit-offer', 'delete-offer', 'requests', 'send-request', 'request-status'], true) && $user === null) {
     redirect('login');
 }
 if (in_array($page, ['register', 'login'], true) && $user !== null) {
@@ -35,8 +44,8 @@ if (in_array($page, ['register', 'login'], true) && $user !== null) {
 
 $method = $_SERVER['REQUEST_METHOD'];
 $allowedMethods = match ($page) {
-    'logout' => ['POST'],
-    'home' => ['GET', 'HEAD'],
+    'logout', 'delete-offer', 'send-request', 'request-status' => ['POST'],
+    'home', 'catalog', 'offer', 'mine', 'requests' => ['GET', 'HEAD'],
     default => ['GET', 'HEAD', 'POST'],
 };
 if (!in_array($method, $allowedMethods, true)) {
@@ -124,9 +133,14 @@ if ($method === 'POST') {
         $errors[] = 'Неверная почта или пароль.';
     }
 
-    if ($errors) {
-        http_response_code(422);
-    }
+}
+
+$marketPages = ['catalog', 'offer', 'mine', 'new-offer', 'edit-offer', 'delete-offer', 'requests', 'send-request', 'request-status'];
+if (in_array($page, $marketPages, true)) {
+    require dirname(__DIR__) . '/src/market.php';
+}
+if ($errors) {
+    http_response_code(422);
 }
 
 $notice = $_SESSION['notice'] ?? '';
@@ -144,7 +158,10 @@ unset($_SESSION['notice']);
 <header class="top">
     <nav aria-label="Основная навигация">
         <a class="brand" href="/">Колледж<span>.Банк</span></a>
+        <a href="/?page=catalog">Каталог</a>
         <?php if ($user): ?>
+            <a href="/?page=mine">Мои публикации</a>
+            <a href="/?page=requests">Заявки</a>
             <a href="/?page=profile">Кабинет</a>
             <form method="post" action="/?page=logout">
                 <?= csrfInput() ?>
@@ -170,10 +187,10 @@ unset($_SESSION['notice']);
         <section class="hero">
             <h1>Студенты помогают друг другу</h1>
             <p>Колледж.Банк — площадка для обмена знаниями и поиска партнёров для учебных проектов.</p>
-            <a class="button" href="/?page=<?= $user ? 'profile' : 'register' ?>">
-                <?= $user ? 'Открыть кабинет' : 'Создать аккаунт' ?>
-            </a>
+            <a class="button" href="/?page=catalog">Открыть каталог</a>
         </section>
+    <?php elseif (in_array($page, $marketPages, true)): ?>
+        <?php require dirname(__DIR__) . '/src/market-view.php'; ?>
     <?php else: ?>
         <section class="panel">
             <h1><?= e($pages[$page]) ?></h1>
