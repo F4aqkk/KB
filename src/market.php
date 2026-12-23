@@ -9,52 +9,10 @@ $userId = $user['id'] ?? null;
 
 switch ($page) {
     case 'catalog':
-        $orders = [
-            'new' => ['o.created_at DESC, o.id DESC', 'Сначала новые'],
-            'old' => ['o.created_at ASC, o.id ASC', 'Сначала старые'],
-            'title-asc' => ['o.title ASC, o.id ASC', 'По названию ↑'],
-            'title-desc' => ['o.title DESC, o.id DESC', 'По названию ↓'],
-        ];
-        $search = is_string($_GET['q'] ?? null) && mb_check_encoding($_GET['q'], 'UTF-8')
-            ? mb_substr(trim(str_replace("\0", '', $_GET['q'])), 0, 100) : '';
-        $type = is_string($_GET['type'] ?? null) && isset($types[$_GET['type']]) ? $_GET['type'] : '';
-        $category = is_string($_GET['category'] ?? null) && isset($categories[$_GET['category']]) ? $_GET['category'] : '';
-        $sort = is_string($_GET['sort'] ?? null) && isset($orders[$_GET['sort']]) ? $_GET['sort'] : 'new';
-        $where = " WHERE o.status = 'active'";
-        $params = [];
-        if ($search !== '') {
-            $pdo->sqliteCreateFunction('kb_fold', static fn(string $value): string => mb_strtolower($value, 'UTF-8'), 1);
-            $pattern = '%' . strtr(mb_strtolower($search, 'UTF-8'), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-            $where .= " AND (kb_fold(o.title) LIKE ? ESCAPE '!' OR kb_fold(o.description) LIKE ? ESCAPE '!')";
-            $params = [$pattern, $pattern];
-        }
-        if ($type !== '') {
-            $where .= ' AND o.type = ?';
-            $params[] = $type;
-        }
-        if ($category !== '') {
-            $where .= ' AND o.category = ?';
-            $params[] = $category;
-        }
-        $count = $pdo->prepare('SELECT COUNT(*) FROM offers o' . $where);
-        $count->execute($params);
-        $total = (int) $count->fetchColumn();
-        $last = max(1, (int) ceil($total / 10));
-        $requested = filter_var($_GET['p'] ?? 1, FILTER_VALIDATE_INT);
-        $current = min($last, max(1, $requested ?: 1));
-        $list = $pdo->prepare(
-            'SELECT o.id, o.title, o.description, o.type, o.category, o.created_at, u.name AS author
-             FROM offers o JOIN users u ON u.id = o.user_id' . $where .
-            ' ORDER BY ' . $orders[$sort][0] . ' LIMIT ? OFFSET ?'
-        );
-        foreach ($params as $index => $value) {
-            $list->bindValue($index + 1, $value);
-        }
-        $list->bindValue(count($params) + 1, 10, PDO::PARAM_INT);
-        $list->bindValue(count($params) + 2, ($current - 1) * 10, PDO::PARAM_INT);
-        $list->execute();
-        $offers = $list->fetchAll();
-        $filters = array_filter(['q' => $search, 'type' => $type, 'category' => $category, 'sort' => $sort], 'strlen');
+        require dirname(__DIR__) . '/app/Models/OfferModel.php';
+        require dirname(__DIR__) . '/app/Controllers/OfferController.php';
+        $controller = new OfferController(new OfferModel($pdo));
+        extract($controller->index($_GET, $types, $categories), EXTR_SKIP);
         break;
 
     case 'mine':
